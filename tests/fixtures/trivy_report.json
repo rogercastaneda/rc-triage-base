@@ -1,0 +1,142 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ArtifactName": "repo",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Packages": [
+        {
+          "ID": "lodash@4.17.4",
+          "Name": "lodash",
+          "Identifier": {
+            "PURL": "pkg:npm/lodash@4.17.4",
+            "UID": "54b28ab6e0a06df5"
+          },
+          "Version": "4.17.4",
+          "Relationship": "direct"
+        },
+        {
+          "ID": "minimist@0.0.8",
+          "Name": "minimist",
+          "Identifier": {
+            "PURL": "pkg:npm/minimist@0.0.8",
+            "UID": "35b9176a1ae06e84"
+          },
+          "Version": "0.0.8",
+          "Dev": true,
+          "Relationship": "direct"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2019-10744",
+          "VendorIDs": [
+            "GHSA-jf85-cpcp-j695"
+          ],
+          "PkgID": "lodash@4.17.4",
+          "PkgName": "lodash",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/lodash@4.17.4",
+            "UID": "54b28ab6e0a06df5"
+          },
+          "InstalledVersion": "4.17.4",
+          "FixedVersion": "4.17.12",
+          "Status": "fixed",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2019-10744",
+          "Title": "nodejs-lodash: prototype pollution in defaultsDeep function leading to modifying properties",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2018-16487",
+          "PkgID": "lodash@4.17.4",
+          "PkgName": "lodash",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/lodash@4.17.4",
+            "UID": "54b28ab6e0a06df5"
+          },
+          "InstalledVersion": "4.17.4",
+          "FixedVersion": ">=4.17.11",
+          "Status": "fixed",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2018-16487",
+          "Title": "lodash: Prototype pollution in utilities function",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2020-8203",
+          "VendorIDs": [
+            "GHSA-p6mc-m468-83gw"
+          ],
+          "PkgID": "lodash@4.17.4",
+          "PkgName": "lodash",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/lodash@4.17.4",
+            "UID": "54b28ab6e0a06df5"
+          },
+          "InstalledVersion": "4.17.4",
+          "FixedVersion": "4.17.19",
+          "Status": "fixed",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-8203",
+          "Title": "nodejs-lodash: prototype pollution in zipObjectDeep function",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2021-44906",
+          "VendorIDs": [
+            "GHSA-xvch-5gv4-984h"
+          ],
+          "PkgID": "minimist@0.0.8",
+          "PkgName": "minimist",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/minimist@0.0.8",
+            "UID": "35b9176a1ae06e84"
+          },
+          "InstalledVersion": "0.0.8",
+          "FixedVersion": "1.2.6, 0.2.4",
+          "Status": "fixed",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-44906",
+          "Title": "minimist: prototype pollution",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2020-7598",
+          "VendorIDs": [
+            "GHSA-vh95-rmgr-6w4m"
+          ],
+          "PkgID": "minimist@0.0.8",
+          "PkgName": "minimist",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/minimist@0.0.8",
+            "UID": "35b9176a1ae06e84"
+          },
+          "InstalledVersion": "0.0.8",
+          "FixedVersion": "0.2.1, 1.2.3",
+          "Status": "fixed",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-7598",
+          "Title": "nodejs-minimist: prototype pollution allows adding or modifying properties of Object.prototype using a constructor or __proto__ payload",
+          "Severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "Target": "composer.lock",
+      "Class": "lang-pkgs",
+      "Type": "composer",
+      "Packages": [
+        {
+          "ID": "vendor/example@1.0.0",
+          "Name": "vendor/example",
+          "Identifier": {
+            "UID": "0000000000000001"
+          },
+          "Version": "1.0.0"
+        }
+      ]
+    }
+  ]
+}

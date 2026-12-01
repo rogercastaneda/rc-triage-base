@@ -1,0 +1,151 @@
+name: rc-triage
+
+on:
+  schedule:
+    # Once a day, in UTC. The README explains how to choose the time together with
+    # notifications.timezone. Away from the top of the hour, when GitHub delays scheduled runs
+    # the most.
+    - cron: "43 14 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Two runs at once would compare against the same history.
+concurrency:
+  group: rc-triage-reports
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Escanear, publicar y avisar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # To read the repository and to push the reports branch.
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      UV_PYTHON_PREFERENCE: only-system
+      UV_PYTHON_DOWNLOADS: never
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Needs the default token to read a private repository, and does not keep it.
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar uv y Trivy verificados
+        run: python3 -m rc_triage.install_tools "$RUNNER_TEMP/tools"
+
+      # Without the project itself: building it would download a backend that uv.lock does not pin.
+      - name: Instalar las dependencias
+        run: uv sync --locked --no-dev --no-install-project
+
+      - name: Traer la ejecución anterior
+        env:
+          REPORTS_TOKEN: ${{ github.token }}
+        run: >-
+          .venv/bin/python -m rc_triage.ci fetch
+          --repository "$GITHUB_REPOSITORY"
+          --workdir "$RUNNER_TEMP/reports"
+          --output-dir "$RUNNER_TEMP/out"
+
+      # After the previous step, which checked that this repository is private: the log of this
+      # one shows the whole configuration.
+      - name: Preparar la configuración
+        env:
+          RC_TRIAGE_CONFIG: ${{ vars.RC_TRIAGE_CONFIG }}
+        run: >-
+          .venv/bin/python -m rc_triage.ci config
+          --output "$RUNNER_TEMP/config.yaml"
+
+      - name: Restaurar la base de datos de Trivy
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          # A cache entry cannot be overwritten: each run saves its own and restores the latest.
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: trivy-db-
+
+      # Each slot reads the secret of its own name, or the one that its _SECRET variable names.
+      - name: Escanear
+        id: scan
+        env:
+          TOKEN_1: ${{ secrets[vars.TOKEN_1_SECRET || 'TOKEN_1'] }}
+          TOKEN_2: ${{ secrets[vars.TOKEN_2_SECRET || 'TOKEN_2'] }}
+          TOKEN_3: ${{ secrets[vars.TOKEN_3_SECRET || 'TOKEN_3'] }}
+          TOKEN_4: ${{ secrets[vars.TOKEN_4_SECRET || 'TOKEN_4'] }}
+          TOKEN_5: ${{ secrets[vars.TOKEN_5_SECRET || 'TOKEN_5'] }}
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+        run: >-
+          .venv/bin/python -m rc_triage.ci scan
+          --config "$RUNNER_TEMP/config.yaml"
+          --output-dir "$RUNNER_TEMP/out"
+
+      # A failed repository does not fail the scan step: it is published and the email reports it.
+      - name: Publicar los reportes
+        id: publish
+        if: ${{ !cancelled() && steps.scan.outputs.publish == 'true' }}
+        env:
+          REPORTS_TOKEN: ${{ github.token }}
+        run: >-
+          .venv/bin/python -m rc_triage.ci publish
+          --repository "$GITHUB_REPOSITORY"
+          --workdir "$RUNNER_TEMP/reports"
+          --output-dir "$RUNNER_TEMP/out"
+
+      - name: Guardar la base de datos de Trivy
+        if: ${{ !cancelled() && steps.scan.outputs.publish == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: trivy-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Issues and email run even if the other one failed. Both need the reports published, which
+      # also means that the central repository was checked to be private.
+      # Each issue lives in its affected repository and is written with the token of its owner, the
+      # same ones the scan receives. This step does not get the workflow token.
+      - name: Actualizar las issues
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        # Waiting out API limits must not use up the time of the email.
+        timeout-minutes: 10
+        env:
+          TOKEN_1: ${{ secrets[vars.TOKEN_1_SECRET || 'TOKEN_1'] }}
+          TOKEN_2: ${{ secrets[vars.TOKEN_2_SECRET || 'TOKEN_2'] }}
+          TOKEN_3: ${{ secrets[vars.TOKEN_3_SECRET || 'TOKEN_3'] }}
+          TOKEN_4: ${{ secrets[vars.TOKEN_4_SECRET || 'TOKEN_4'] }}
+          TOKEN_5: ${{ secrets[vars.TOKEN_5_SECRET || 'TOKEN_5'] }}
+        run: >-
+          .venv/bin/python -m rc_triage.ci issues --apply
+          --config "$RUNNER_TEMP/config.yaml"
+          --repository "$GITHUB_REPOSITORY"
+          --output-dir "$RUNNER_TEMP/out"
+          --notify-dir "$RUNNER_TEMP/notify"
+
+      # No GitHub token here: this step only talks to the email service.
+      - name: Enviar el correo
+        id: email
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: >-
+          .venv/bin/python -m rc_triage.ci email --apply
+          --config "$RUNNER_TEMP/config.yaml"
+          --repository "$GITHUB_REPOSITORY"
+          --workdir "$RUNNER_TEMP/reports"
+          --output-dir "$RUNNER_TEMP/out"
+          --notify-dir "$RUNNER_TEMP/notify"
+
+      # Only after Resend accepted an email: a skipped or failed send stores nothing.
+      - name: Guardar el estado de los avisos
+        if: ${{ !cancelled() && steps.email.outputs.persist == 'true' }}
+        env:
+          REPORTS_TOKEN: ${{ github.token }}
+        run: >-
+          .venv/bin/python -m rc_triage.ci state --apply
+          --repository "$GITHUB_REPOSITORY"
+          --workdir "$RUNNER_TEMP/reports"
+          --notify-dir "$RUNNER_TEMP/notify"

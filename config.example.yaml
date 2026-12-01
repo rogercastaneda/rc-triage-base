@@ -1,0 +1,57 @@
+# Ejemplo de configuración de rc-triage. Todos los nombres y direcciones son ficticios:
+# cámbialos por los tuyos.
+#
+# En GitHub Actions: pega el texto, ya adaptado, en la variable del repositorio
+# RC_TRIAGE_CONFIG.
+# En tu equipo: copia este archivo como config.yaml (git lo ignora).
+# Nunca escribas aquí un token ni una clave.
+
+# Repositorios que se escanean a la vez, de 1 a 16.
+concurrency: 4
+# Omite los repositorios archivados y los forks.
+exclude_archived: true
+exclude_forks: true
+# Severidad mínima que listan los reportes: LOW, MEDIUM, HIGH o CRITICAL.
+# findings.json y findings.csv siempre están completos y UNKNOWN nunca se oculta.
+severity_min: HIGH
+
+# Issues y correo. El flujo de GitHub Actions necesita esta sección.
+notifications:
+  # Accionable: dependencia de producción, con corrección y con esta severidad o superior.
+  severity_min: HIGH
+  # Dirección del remitente, en un dominio verificado en Resend.
+  sender: avisos@example.com
+  # De 1 a 50 destinatarios.
+  recipients:
+    - persona@example.com
+  # Zona horaria IANA, escrita con sus mayúsculas, que decide a qué día pertenece cada correo
+  # (sale uno por día). Ejemplos: UTC, America/Bogota, Europe/Madrid. Por defecto: UTC.
+  timezone: UTC
+  # Opcional: usuario de GitHub al que se asignan las issues. Sin esta clave no se asigna a nadie.
+  # assignee: usuario-de-ejemplo
+
+# Un elemento por dueño de repositorios: un usuario o una organización de GitHub.
+#
+# token_env es el NOMBRE de la variable que contiene el token del dueño, nunca el token.
+# En GitHub Actions solo se admiten TOKEN_1, TOKEN_2, TOKEN_3, TOKEN_4 y TOKEN_5, y cada uno
+# recibe el secreto del mismo nombre (el README explica cómo indicar otro). En tu equipo vale
+# cualquier nombre y, si la variable está vacía, se usa la sesión activa de gh.
+owners:
+  - name: usuario-de-ejemplo
+    token_env: TOKEN_1
+    # Nombres o patrones, sin el dueño. Sin "include" se seleccionan todos los repositorios de
+    # este dueño que alcance el token.
+    include:
+      - tienda-de-ejemplo
+      - api-*
+    # Tiene prioridad sobre "include".
+    exclude:
+      - "*-legacy"
+
+  - name: organizacion-de-ejemplo
+    token_env: TOKEN_2
+    include:
+      - web-de-ejemplo
+    # Sin "branches" se escanea la rama por defecto de cada repositorio.
+    # branches:
+    #   web-de-ejemplo: main

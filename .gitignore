@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+out/
+# Local configuration: start from config.example.yaml.
+/config.yaml
+.claude/settings.local.json
